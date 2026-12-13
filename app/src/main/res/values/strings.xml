@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">PulsePress</string>
+    <string name="tagline_editorial">Latest Trends, Friends, Music &amp; People Helping People</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="nav_top_trends">Top Trends</string>
+    <string name="nav_videos">Videos</string>
+    <string name="nav_create">Create</string>
+    <string name="nav_import">Import</string>
+    <string name="cd_user_profile">Open creator profile</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_hero_banner">PulsePress creative studio wave banner</string>
+    <string name="cd_empty_illustration">Empty feed creative cards illustration</string>
+</resources>

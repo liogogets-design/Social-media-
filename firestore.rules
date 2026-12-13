@@ -1,0 +1,346 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidPlatform(p) {
+      return p in ['INSTAGRAM', 'TIKTOK', 'X_TWITTER', 'YOUTUBE', 'MEDIUM_SUBSTACK', 'RSS_WEB', 'CUSTOM_JSON_CSV'];
+    }
+
+    function isValidUserAccount(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 32 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 254)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFollowingRef(data) {
+      return data.creatorId is string && isValidId(data.creatorId) &&
+             data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60 &&
+             data.creatorHandle is string && data.creatorHandle.size() >= 2 && data.creatorHandle.size() <= 32 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidFriendRef(data) {
+      return data.friendId is string && isValidId(data.friendId) &&
+             data.friendName is string && data.friendName.size() >= 1 && data.friendName.size() <= 60 &&
+             data.friendHandle is string && data.friendHandle.size() >= 2 && data.friendHandle.size() <= 32 &&
+             data.accentHex is string && data.accentHex.size() >= 4 && data.accentHex.size() <= 9 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidImportJob(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             isValidPlatform(data.sourcePlatform) &&
+             data.importMethod in ['FILE', 'URL', 'PASTE'] &&
+             data.summaryTitle is string && data.summaryTitle.size() >= 1 && data.summaryTitle.size() <= 140 &&
+             data.itemCount is int && data.itemCount >= 0 && data.itemCount <= 5000 &&
+             data.publishedCount is int && data.publishedCount >= 0 && data.publishedCount <= 5000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidImportedItem(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.jobId is string && isValidId(data.jobId) &&
+             isValidPlatform(data.sourcePlatform) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.body is string && data.body.size() <= 12000 &&
+             data.mediaType in ['BLOG', 'VIDEO'] &&
+             data.tags is list && data.tags.size() <= 8 && (data.tags.size() == 0 || data.tags[0] is string) &&
+             data.originalLikes is int && data.originalLikes >= 0 && data.originalLikes <= 100000000 &&
+             data.originalDateLabel is string && data.originalDateLabel.size() <= 64 &&
+             data.status in ['STAGED', 'PUBLISHED'] &&
+             (!('publishedPostId' in data) || (data.publishedPostId is string && isValidId(data.publishedPostId))) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCreatorProfile(data) {
+      return data.ownerId is string && isValidId(data.ownerId) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 32 &&
+             data.bio is string && data.bio.size() <= 280 &&
+             data.specialty is string && data.specialty.size() <= 40 &&
+             data.accentHex is string && data.accentHex.size() >= 4 && data.accentHex.size() <= 9 &&
+             data.publicProfile is bool &&
+             data.followerCount is int && data.followerCount >= 0 &&
+             data.postCount is int && data.postCount >= 0 &&
+             data.totalLikes is int && data.totalLikes >= 0 &&
+             data.totalViews is int && data.totalViews >= 0 &&
+             (!('helpfulScore' in data) || (data.helpfulScore is int && data.helpfulScore >= 0)) &&
+             data.trendScore is int && data.trendScore >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFollowerRecord(data) {
+      return data.followerId is string && isValidId(data.followerId) &&
+             data.creatorId is string && isValidId(data.creatorId) &&
+             data.followerName is string && data.followerName.size() >= 1 && data.followerName.size() <= 60 &&
+             data.followerHandle is string && data.followerHandle.size() >= 2 && data.followerHandle.size() <= 32 &&
+             data.publicFollow is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidPost(data) {
+      return data.authorId is string && isValidId(data.authorId) &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+             data.authorHandle is string && data.authorHandle.size() >= 2 && data.authorHandle.size() <= 32 &&
+             data.authorAccentHex is string && data.authorAccentHex.size() >= 4 && data.authorAccentHex.size() <= 9 &&
+             data.contentType in ['BLOG', 'VIDEO'] &&
+             (!('postCategory' in data) || data.postCategory in ['IDEA', 'HELP_OFFER', 'HELP_REQUEST', 'STORY']) &&
+             data.visibility in ['public', 'private'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.summary is string && data.summary.size() <= 300 &&
+             data.body is string && data.body.size() <= 12000 &&
+             data.tags is list && data.tags.size() <= 8 && (data.tags.size() == 0 || data.tags[0] is string) &&
+             (!('importedFrom' in data) || (data.importedFrom is string && data.importedFrom.size() <= 40)) &&
+             data.coverAccentHex is string && data.coverAccentHex.size() >= 4 && data.coverAccentHex.size() <= 9 &&
+             data.mediaLocalUri is string && data.mediaLocalUri.size() <= 500 &&
+             (!('musicTrackId' in data) || (data.musicTrackId is string && data.musicTrackId.size() <= 40)) &&
+             data.videoStyle is string && data.videoStyle.size() <= 32 &&
+             data.videoMood is string && data.videoMood.size() <= 40 &&
+             data.videoSpeed is number && data.videoSpeed >= 0.25 && data.videoSpeed <= 4.0 &&
+             data.videoDurationSec is int && data.videoDurationSec >= 0 && data.videoDurationSec <= 600 &&
+             data.kineticSlides is list && data.kineticSlides.size() <= 6 && (data.kineticSlides.size() == 0 || data.kineticSlides[0] is string) &&
+             data.stickers is list && data.stickers.size() <= 8 && (data.stickers.size() == 0 || data.stickers[0] is string) &&
+             data.likeCount is int && data.likeCount >= 0 &&
+             (!('helpfulCount' in data) || (data.helpfulCount is int && data.helpfulCount >= 0)) &&
+             data.commentCount is int && data.commentCount >= 0 &&
+             data.viewCount is int && data.viewCount >= 0 &&
+             data.trendScore is int && data.trendScore >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidComment(data) {
+      return data.postId is string && isValidId(data.postId) &&
+             data.authorId is string && isValidId(data.authorId) &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+             data.authorHandle is string && data.authorHandle.size() >= 2 && data.authorHandle.size() <= 32 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+             data.publicComment is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // 1. Private User Account & PII Isolation
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'handle', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'displayName', 'handle', 'createdAt', 'updatedAt']) &&
+                       isValidUserAccount(incoming());
+      allow update: if isOwner(userId) && isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserAccount(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'handle', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 2. User Following References
+      match /following/{creatorId} {
+        allow get: if isOwner(userId) && isValidId(creatorId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(creatorId) &&
+                         incoming().creatorId == creatorId &&
+                         incoming().keys().hasAll(['creatorId', 'creatorName', 'creatorHandle', 'createdAt']) &&
+                         incoming().keys().hasOnly(['creatorId', 'creatorName', 'creatorHandle', 'createdAt']) &&
+                         isValidFollowingRef(incoming());
+        allow delete: if isOwner(userId) && isValidId(creatorId);
+      }
+
+      // 2b. User Friends Circle
+      match /friends/{friendId} {
+        allow get: if isOwner(userId) && isValidId(friendId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(friendId) &&
+                         incoming().friendId == friendId &&
+                         incoming().keys().hasAll(['friendId', 'friendName', 'friendHandle', 'accentHex', 'createdAt']) &&
+                         incoming().keys().hasOnly(['friendId', 'friendName', 'friendHandle', 'accentHex', 'createdAt']) &&
+                         isValidFriendRef(incoming());
+        allow delete: if isOwner(userId) && isValidId(friendId);
+      }
+
+      // 3. Private Social Media Import Jobs
+      match /import_jobs/{jobId} {
+        allow get: if isOwner(userId) && isValidId(jobId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(jobId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'sourcePlatform', 'importMethod', 'summaryTitle', 'itemCount', 'publishedCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sourcePlatform', 'importMethod', 'summaryTitle', 'itemCount', 'publishedCount', 'createdAt', 'updatedAt']) &&
+                         isValidImportJob(incoming());
+        allow update: if isOwner(userId) && isValidId(jobId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidImportJob(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['publishedCount', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(jobId);
+      }
+
+      // 4. Private Parsed Social Media Items
+      match /imported_items/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(itemId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'jobId', 'sourcePlatform', 'title', 'body', 'mediaType', 'tags', 'originalLikes', 'originalDateLabel', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'jobId', 'sourcePlatform', 'title', 'body', 'mediaType', 'tags', 'originalLikes', 'originalDateLabel', 'status', 'publishedPostId', 'createdAt', 'updatedAt']) &&
+                         isValidImportedItem(incoming());
+        allow update: if isOwner(userId) && isValidId(itemId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidImportedItem(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'mediaType', 'tags', 'status', 'publishedPostId', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+    }
+
+    // 5. Public Creator Profiles (Top Trends Leaderboard)
+    match /creator_profiles/{creatorId} {
+      allow get: if isSignedIn() && isValidId(creatorId) && (existing().publicProfile == true || request.auth.uid == creatorId);
+      allow list: if isSignedIn() && (existing().publicProfile == true || existing().ownerId == request.auth.uid);
+
+      allow create: if isSignedIn() && isValidId(creatorId) &&
+                       request.auth.uid == creatorId &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll(['ownerId', 'displayName', 'handle', 'bio', 'specialty', 'accentHex', 'publicProfile', 'followerCount', 'postCount', 'totalLikes', 'totalViews', 'trendScore', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'displayName', 'handle', 'bio', 'specialty', 'accentHex', 'publicProfile', 'followerCount', 'postCount', 'totalLikes', 'totalViews', 'helpfulScore', 'trendScore', 'createdAt', 'updatedAt']) &&
+                       isValidCreatorProfile(incoming());
+
+      allow update: if isSignedIn() && isValidId(creatorId) &&
+                       isValidCreatorProfile(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action: Creator edits own profile or publishes content
+                         (request.auth.uid == creatorId &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'handle', 'bio', 'specialty', 'accentHex', 'publicProfile', 'postCount', 'totalLikes', 'totalViews', 'helpfulScore', 'trendScore', 'updatedAt'])) ||
+                         // Action: Public engagement/follower/helpful counter update
+                         (existing().publicProfile == true &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['followerCount', 'totalLikes', 'totalViews', 'helpfulScore', 'trendScore', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(creatorId) && request.auth.uid == creatorId;
+
+      // 6. Dedicated Followers Feed per Creator
+      match /followers/{followerId} {
+        allow get: if isSignedIn() && isValidId(creatorId) && isValidId(followerId) &&
+                      (existing().publicFollow == true || request.auth.uid == followerId || request.auth.uid == creatorId);
+        allow list: if isSignedIn() && (existing().publicFollow == true || request.auth.uid == creatorId);
+        allow create: if isSignedIn() && isValidId(creatorId) && isValidId(followerId) &&
+                         request.auth.uid == followerId &&
+                         incoming().followerId == request.auth.uid &&
+                         incoming().creatorId == creatorId &&
+                         exists(/databases/$(database)/documents/creator_profiles/$(creatorId)) &&
+                         incoming().keys().hasAll(['followerId', 'creatorId', 'followerName', 'followerHandle', 'publicFollow', 'createdAt']) &&
+                         incoming().keys().hasOnly(['followerId', 'creatorId', 'followerName', 'followerHandle', 'publicFollow', 'createdAt']) &&
+                         isValidFollowerRecord(incoming());
+        allow delete: if isSignedIn() && isValidId(creatorId) && isValidId(followerId) &&
+                         (request.auth.uid == followerId || request.auth.uid == creatorId);
+      }
+    }
+
+    // 7. Blogs and Fun Videos Feed
+    match /posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId) &&
+                    (existing().visibility == 'public' || existing().authorId == request.auth.uid);
+      allow list: if isSignedIn() && (existing().visibility == 'public' || existing().authorId == request.auth.uid);
+
+      allow create: if isSignedIn() && isValidId(postId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll(['authorId', 'authorName', 'authorHandle', 'authorAccentHex', 'contentType', 'visibility', 'title', 'summary', 'body', 'tags', 'coverAccentHex', 'mediaLocalUri', 'videoStyle', 'videoMood', 'videoSpeed', 'videoDurationSec', 'kineticSlides', 'stickers', 'likeCount', 'commentCount', 'viewCount', 'trendScore', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorId', 'authorName', 'authorHandle', 'authorAccentHex', 'contentType', 'postCategory', 'visibility', 'title', 'summary', 'body', 'tags', 'importedFrom', 'coverAccentHex', 'mediaLocalUri', 'musicTrackId', 'videoStyle', 'videoMood', 'videoSpeed', 'videoDurationSec', 'kineticSlides', 'stickers', 'likeCount', 'helpfulCount', 'commentCount', 'viewCount', 'trendScore', 'createdAt', 'updatedAt']) &&
+                       isValidPost(incoming());
+
+      allow update: if isSignedIn() && isValidId(postId) &&
+                       isValidPost(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action: Author edits own post or toggles visibility
+                         (existing().authorId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'authorHandle', 'authorAccentHex', 'postCategory', 'visibility', 'title', 'summary', 'body', 'tags', 'coverAccentHex', 'mediaLocalUri', 'musicTrackId', 'videoStyle', 'videoMood', 'videoSpeed', 'videoDurationSec', 'kineticSlides', 'stickers', 'likeCount', 'helpfulCount', 'commentCount', 'viewCount', 'trendScore', 'updatedAt'])) ||
+                         // Action: Signed-in user likes, marks helpful, comments, or views public post
+                         (existing().visibility == 'public' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['likeCount', 'helpfulCount', 'commentCount', 'viewCount', 'trendScore', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(postId) && existing().authorId == request.auth.uid;
+
+      // 8. Post Likes
+      match /likes/{userId} {
+        allow get: if isOwner(userId) && isValidId(postId) && isValidId(userId);
+        allow list: if isSignedIn() && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(postId) && isValidId(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().postId == postId &&
+                         exists(/databases/$(database)/documents/posts/$(postId)) &&
+                         incoming().keys().hasAll(['userId', 'postId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'postId', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt);
+        allow delete: if isOwner(userId) && isValidId(postId) && isValidId(userId);
+      }
+
+      // 8b. Post Helpful Boost Marks (People Helping People)
+      match /helpful_marks/{userId} {
+        allow get: if isOwner(userId) && isValidId(postId) && isValidId(userId);
+        allow list: if isSignedIn() && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(postId) && isValidId(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().postId == postId &&
+                         exists(/databases/$(database)/documents/posts/$(postId)) &&
+                         incoming().keys().hasAll(['userId', 'postId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'postId', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt);
+        allow delete: if isOwner(userId) && isValidId(postId) && isValidId(userId);
+      }
+
+      // 9. Post Comments
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(commentId) &&
+                      (existing().publicComment == true || existing().authorId == request.auth.uid);
+        allow list: if isSignedIn() && (existing().publicComment == true || existing().authorId == request.auth.uid);
+        allow create: if isSignedIn() && isValidId(postId) && isValidId(commentId) &&
+                         incoming().authorId == request.auth.uid &&
+                         incoming().postId == postId &&
+                         exists(/databases/$(database)/documents/posts/$(postId)) &&
+                         incoming().keys().hasAll(['postId', 'authorId', 'authorName', 'authorHandle', 'text', 'publicComment', 'createdAt']) &&
+                         incoming().keys().hasOnly(['postId', 'authorId', 'authorName', 'authorHandle', 'text', 'publicComment', 'createdAt']) &&
+                         isValidComment(incoming());
+        allow delete: if isSignedIn() && isValidId(postId) && isValidId(commentId) &&
+                         existing().authorId == request.auth.uid;
+      }
+    }
+  }
+}

@@ -1,0 +1,245 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private authenticated user account and PII isolation document.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "description": "Optional user email isolated from public feeds" },
+        "displayName": { "type": "string", "description": "Creator display name" },
+        "handle": { "type": "string", "description": "Creator handle without spaces" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "handle", "createdAt", "updatedAt"]
+    },
+    "FollowingRef": {
+      "title": "FollowingRef",
+      "description": "Reference to a creator followed by the user.",
+      "type": "object",
+      "properties": {
+        "creatorId": { "type": "string" },
+        "creatorName": { "type": "string" },
+        "creatorHandle": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["creatorId", "creatorName", "creatorHandle", "createdAt"]
+    },
+    "FriendRef": {
+      "title": "FriendRef",
+      "description": "Reference to a friend in the user's Friends Circle feed.",
+      "type": "object",
+      "properties": {
+        "friendId": { "type": "string" },
+        "friendName": { "type": "string" },
+        "friendHandle": { "type": "string" },
+        "accentHex": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["friendId", "friendName", "friendHandle", "accentHex", "createdAt"]
+    },
+    "ImportJob": {
+      "title": "ImportJob",
+      "description": "Record of a social media data import session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sourcePlatform": {
+          "type": "string",
+          "enum": ["INSTAGRAM", "TIKTOK", "X_TWITTER", "YOUTUBE", "MEDIUM_SUBSTACK", "RSS_WEB", "CUSTOM_JSON_CSV"]
+        },
+        "importMethod": {
+          "type": "string",
+          "enum": ["FILE", "URL", "PASTE"]
+        },
+        "summaryTitle": { "type": "string" },
+        "itemCount": { "type": "integer" },
+        "publishedCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "sourcePlatform", "importMethod", "summaryTitle", "itemCount", "publishedCount", "createdAt", "updatedAt"]
+    },
+    "ImportedItem": {
+      "title": "ImportedItem",
+      "description": "Normalized digital content item parsed from an external social platform.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "jobId": { "type": "string" },
+        "sourcePlatform": {
+          "type": "string",
+          "enum": ["INSTAGRAM", "TIKTOK", "X_TWITTER", "YOUTUBE", "MEDIUM_SUBSTACK", "RSS_WEB", "CUSTOM_JSON_CSV"]
+        },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["BLOG", "VIDEO"] },
+        "tags": { "type": "array" },
+        "originalLikes": { "type": "integer" },
+        "originalDateLabel": { "type": "string" },
+        "status": { "type": "string", "enum": ["STAGED", "PUBLISHED"] },
+        "publishedPostId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "jobId", "sourcePlatform", "title", "body", "mediaType", "tags", "originalLikes", "originalDateLabel", "status", "createdAt", "updatedAt"]
+    },
+    "CreatorProfile": {
+      "title": "CreatorProfile",
+      "description": "Public creator spotlight profile and trend metrics (no PII).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "handle": { "type": "string" },
+        "bio": { "type": "string" },
+        "specialty": { "type": "string" },
+        "accentHex": { "type": "string" },
+        "publicProfile": { "type": "boolean" },
+        "followerCount": { "type": "integer" },
+        "postCount": { "type": "integer" },
+        "totalLikes": { "type": "integer" },
+        "totalViews": { "type": "integer" },
+        "helpfulScore": { "type": "integer" },
+        "trendScore": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "handle", "bio", "specialty", "accentHex", "publicProfile", "followerCount", "postCount", "totalLikes", "totalViews", "trendScore", "createdAt", "updatedAt"]
+    },
+    "FollowerRecord": {
+      "title": "FollowerRecord",
+      "description": "Public follower entry under a creator's dedicated followers feed.",
+      "type": "object",
+      "properties": {
+        "followerId": { "type": "string" },
+        "creatorId": { "type": "string" },
+        "followerName": { "type": "string" },
+        "followerHandle": { "type": "string" },
+        "publicFollow": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["followerId", "creatorId", "followerName", "followerHandle", "publicFollow", "createdAt"]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "A social blog article, helpful tip, idea, or fun short video published on PulsePress.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorHandle": { "type": "string" },
+        "authorAccentHex": { "type": "string" },
+        "contentType": { "type": "string", "enum": ["BLOG", "VIDEO"] },
+        "postCategory": { "type": "string", "enum": ["IDEA", "HELP_OFFER", "HELP_REQUEST", "STORY"] },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "body": { "type": "string" },
+        "tags": { "type": "array" },
+        "importedFrom": { "type": "string" },
+        "coverAccentHex": { "type": "string" },
+        "mediaLocalUri": { "type": "string" },
+        "musicTrackId": { "type": "string" },
+        "videoStyle": { "type": "string" },
+        "videoMood": { "type": "string" },
+        "videoSpeed": { "type": "number" },
+        "videoDurationSec": { "type": "integer" },
+        "kineticSlides": { "type": "array" },
+        "stickers": { "type": "array" },
+        "likeCount": { "type": "integer" },
+        "helpfulCount": { "type": "integer" },
+        "commentCount": { "type": "integer" },
+        "viewCount": { "type": "integer" },
+        "trendScore": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "authorHandle", "authorAccentHex", "contentType", "visibility", "title", "summary", "body", "tags", "coverAccentHex", "mediaLocalUri", "videoStyle", "videoMood", "videoSpeed", "videoDurationSec", "kineticSlides", "stickers", "likeCount", "commentCount", "viewCount", "trendScore", "createdAt", "updatedAt"]
+    },
+    "PostLike": {
+      "title": "PostLike",
+      "description": "Tracks whether a user liked a post.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "postId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "postId", "createdAt"]
+    },
+    "HelpfulMark": {
+      "title": "HelpfulMark",
+      "description": "Tracks whether a user boosted a post as helpful in the community.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "postId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "postId", "createdAt"]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Comment on a blog or fun video post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorHandle": { "type": "string" },
+        "text": { "type": "string" },
+        "publicComment": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorId", "authorName", "authorHandle", "text", "publicComment", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account document storing PII isolated from public feeds."
+    },
+    "/users/{userId}/following/{creatorId}": {
+      "schema": { "$ref": "#/entities/FollowingRef" },
+      "description": "Creators followed by the user."
+    },
+    "/users/{userId}/friends/{friendId}": {
+      "schema": { "$ref": "#/entities/FriendRef" },
+      "description": "Friends added to the user's Friends Circle feed."
+    },
+    "/users/{userId}/import_jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/ImportJob" },
+      "description": "Private social media archive import jobs."
+    },
+    "/users/{userId}/imported_items/{itemId}": {
+      "schema": { "$ref": "#/entities/ImportedItem" },
+      "description": "Private parsed social media items staged or published by the user."
+    },
+    "/creator_profiles/{creatorId}": {
+      "schema": { "$ref": "#/entities/CreatorProfile" },
+      "description": "Public creator profiles and Top Trends leaderboard metrics."
+    },
+    "/creator_profiles/{creatorId}/followers/{followerId}": {
+      "schema": { "$ref": "#/entities/FollowerRecord" },
+      "description": "Dedicated followers feed for each creator."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/Post" },
+      "description": "Published blogs and fun videos, plus private author drafts."
+    },
+    "/posts/{postId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/PostLike" },
+      "description": "Per-user like markers for posts."
+    },
+    "/posts/{postId}/helpful_marks/{userId}": {
+      "schema": { "$ref": "#/entities/HelpfulMark" },
+      "description": "Per-user helpfulness boost markers for people-helping-people posts."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostComment" },
+      "description": "Comments on published posts."
+    }
+  }
+}

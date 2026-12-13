@@ -1,0 +1,6 @@
+{
+  "name": "PulsePress",
+  "description": "A social blogging and short video platform with cross-platform social data import and a dedicated Top Trends creator spotlight feed.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
